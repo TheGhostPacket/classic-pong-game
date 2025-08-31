@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Classic Pong - TheGhostPacket</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            font-family: 'Courier New', monospace;
+            color: #00ff41;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .game-container {
+            background: #000;
+            border: 3px solid #00ff41;
+            border-radius: 10px;
+            box-shadow: 0 0 30px rgba(0, 255, 65, 0.3);
+            position: relative;
+            max-width: 90vw;
+            max-height: 90vh;
+        }
+
+        #gameCanvas {
+            display: block;
+            background: #000;
+            border-radius: 7px;
+        }
+
+        .game-ui {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            z-index: 10;
+        }
+
+        .score {
+            font-size: 2em;
+            font-weight: bold;
+            text-shadow: 0 0 10px #00ff41;
+            margin-bottom: 10px;
+        }
+
+        .controls {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            font-size: 0.9em;
+            opacity: 0.8;
+        }
+
+        .start-screen {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            z-index: 20;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 10px;
+            border: 2px solid #00ff41;
+        }
+
+        .start-screen h1 {
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px #00ff41;
+        }
+
+        .start-screen p {
+            margin-bottom: 20px;
+            font-size: 1.2em;
+        }
+
+        .difficulty-selector {
+            margin: 20px 0;
+        }
+
+        .difficulty-btn {
+            background: transparent;
+            color: #00ff41;
+            border: 2px solid #00ff41;
+            padding: 10px 20px;
+            margin: 5px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 1em;
+            transition: all 0.3s ease;
+        }
+
+        .difficulty-btn:hover, .difficulty-btn.active {
+            background: #00ff41;
+            color: #000;
+            box-shadow: 0 0 15px #00ff41;
+        }
+
+        .start-btn {
+            background: #00ff41;
+            color: #000;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2em;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+        }
+
+        .start-btn:hover {
+            background: #00d435;
+            box-shadow: 0 0 20px #00ff41;
+        }
+
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            z-index: 30;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 30px;
+            border-radius: 10px;
+            border: 2px solid #00ff41;
+        }
+
+        .mobile-controls {
+            display: none;
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            gap: 20px;
+        }
+
+        .mobile-btn {
+            background: rgba(0, 255, 65, 0.2);
+            border: 2px solid #00ff41;
+            color: #00ff41;
+            padding: 15px 20px;
+            border-radius: 5px;
+            font-family: inherit;
+            cursor: pointer;
+            user-select: none;
+            touch-action: manipulation;
+        }
+
+        .mobile-btn:active {
+            background: rgba(0, 255, 65, 0.4);
+        }
+
+        @media (max-width: 768px) {
+            .mobile-controls {
+                display: flex;
+            }
+            
+            .controls {
+                bottom: 80px;
+            }
+            
+            .score {
+                font-size: 1.5em;
+            }
+            
+            .start-screen {
+                padding: 20px;
+                width: 90%;
+                max-width: 400px;
+            }
+            
+            .start-screen h1 {
+                font-size: 2em;
+            }
+        }
+
+        .retro-filter {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                repeating-linear-gradient(
+                    0deg,
+                    transparent,
+                    transparent 2px,
+                    rgba(0, 255, 65, 0.03) 2px,
+                    rgba(0, 255, 65, 0.03) 4px
+                );
+            pointer-events: none;
+            border-radius: 7px;
+        }
+
+        .credits {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 0.8em;
+            opacity: 0.6;
+        }
+
+        .credits a {
+            color: #00ff41;
+            text-decoration: none;
+        }
+
+        .credits a:hover {
+            text-shadow: 0 0 5px #00ff41;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <canvas id="gameCanvas" width="800" height="400"></canvas>
+        
+        <div class="game-ui">
+            <div class="score">
+                <span id="playerScore">0</span> - <span id="aiScore">0</span>
+            </div>
+        </div>
+
+        <div class="controls">
+            Desktop: W/S or ↑/↓ keys | Mobile: Use buttons below
+        </div>
+
+        <div class="start-screen" id="startScreen">
+            <h1>CLASSIC PONG</h1>
+            <p>🕹️ Retro Gaming Experience</p>
+            <p>First to 10 points wins!</p>
+            
+            <div class="difficulty-selector">
+                <p>Select Difficulty:</p>
+                <button class="difficulty-btn active" data-difficulty="easy">Easy</button>
+                <button class="difficulty-btn" data-difficulty="medium">Medium</button>
+                <button class="difficulty-btn" data-difficulty="hard">Hard</button>
+                <button class="difficulty-btn" data-difficulty="impossible">Impossible</button>
+            </div>
+            
+            <button class="start-btn" onclick="startGame()">START GAME</button>
+        </div>
+
+        <div class="game-over" id="gameOverScreen" style="display: none;">
+            <h2 id="gameOverText">Game Over</h2>
+            <p id="finalScore"></p>
+            <button class="start-btn" onclick="resetGame()">Play Again</button>
+        </div>
+
+        <div class="mobile-controls">
+            <button class="mobile-btn" id="upBtn">↑ UP</button>
+            <button class="mobile-btn" id="downBtn">↓ DOWN</button>
+        </div>
+
+        <div class="retro-filter"></div>
+        
+        <div class="credits">
+            By <a href="https://github.com/TheGhostPacket" target="_blank">TheGhostPacket</a>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const startScreen = document.getElementById('startScreen');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const playerScoreEl = document.getElementById('playerScore');
+        const aiScoreEl = document.getElementById('aiScore');
+
+        // Game state
+        let gameRunning = false;
+        let difficulty = 'easy';
+        let keys = {};
+
+        // Game objects
+        const ball = {
+            x: canvas.width / 2,
+            y: canvas.height / 2,
+            dx: 5,
+            dy: 3,
+            radius: 8,
+            speed: 5
+        };
+
+        const player = {
+            x: 20,
+            y: canvas.height / 2 - 50,
+            width: 15,
+            height: 100,
+            speed: 6,
+            score: 0
+        };
+
+        const ai = {
+            x: canvas.width - 35,
+            y: canvas.height / 2 - 50,
+            width: 15,
+            height: 100,
+            speed: 4,
+            score: 0
+        };
+
+        // Difficulty settings
+        const difficultySettings = {
+            easy: { aiSpeed: 3, aiAccuracy: 0.7 },
+            medium: { aiSpeed: 4.5, aiAccuracy: 0.85 },
+            hard: { aiSpeed: 6, aiAccuracy: 0.95 },
+            impossible: { aiSpeed: 8, aiAccuracy: 1.0 }
+        };
+
+        // Event listeners
+        document.addEventListener('keydown', (e) => {
+            keys[e.key] = true;
+        });
+
+        document.addEventListener('keyup', (e) => {
+            keys[e.key] = false;
+        });
+
+        // Mobile controls
+        const upBtn = document.getElementById('upBtn');
+        const downBtn = document.getElementById('downBtn');
+
+        upBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            keys['ArrowUp'] = true;
+        });
+
+        upBtn.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            keys['ArrowUp'] = false;
+        });
+
+        downBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            keys['ArrowDown'] = true;
+        });
+
+        downBtn.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            keys['ArrowDown'] = false;
+        });
+
+        // Difficulty selector
+        document.querySelectorAll('.difficulty-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.difficulty-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                difficulty = btn.dataset.difficulty;
+            });
+        });
+
+        function startGame() {
+            startScreen.style.display = 'none';
+            gameOverScreen.style.display = 'none';
+            gameRunning = true;
+            
+            // Apply difficulty settings
+            const settings = difficultySettings[difficulty];
+            ai.speed = settings.aiSpeed;
+            
+            resetPositions();
+            gameLoop();
+        }
+
+        function resetGame() {
+            player.score = 0;
+            ai.score = 0;
+            playerScoreEl.textContent = '0';
+            aiScoreEl.textContent = '0';
+            startScreen.style.display = 'block';
+            gameOverScreen.style.display = 'none';
+            gameRunning = false;
+        }
+
+        function resetPositions() {
+            ball.x = canvas.width / 2;
+            ball.y = canvas.height / 2;
+            ball.dx = Math.random() > 0.5 ? ball.speed : -ball.speed;
+            ball.dy = (Math.random() - 0.5) * ball.speed;
+            
+            player.y = canvas.height / 2 - player.height / 2;
+            ai.y = canvas.height / 2 - ai.height / 2;
+        }
+
+        function updatePlayer() {
+            if (keys['w'] || keys['W'] || keys['ArrowUp']) {
+                player.y -= player.speed;
+            }
+            if (keys['s'] || keys['S'] || keys['ArrowDown']) {
+                player.y += player.speed;
+            }
+            
+            // Keep player paddle on screen
+            if (player.y < 0) player.y = 0;
+            if (player.y + player.height > canvas.height) {
+                player.y = canvas.height - player.height;
+            }
+        }
+
+        function updateAI() {
+            const settings = difficultySettings[difficulty];
+            const ballCenterY = ball.y;
+            const paddleCenterY = ai.y + ai.height / 2;
+            
+            // AI prediction with accuracy based on difficulty
+            let targetY = ballCenterY;
+            if (Math.random() > settings.aiAccuracy) {
+                targetY += (Math.random() - 0.5) * 100; // Add some randomness
+            }
+            
+            if (paddleCenterY < targetY - 10) {
+                ai.y += ai.speed;
+            } else if (paddleCenterY > targetY + 10) {
+                ai.y -= ai.speed;
+            }
+            
+            // Keep AI paddle on screen
+            if (ai.y < 0) ai.y = 0;
+            if (ai.y + ai.height > canvas.height) {
+                ai.y = canvas.height - ai.height;
+            }
+        }
+
+        function updateBall() {
+            ball.x += ball.dx;
+            ball.y += ball.dy;
+            
+            // Ball collision with top and bottom walls
+            if (ball.y - ball.radius <= 0 || ball.y + ball.radius >= canvas.height) {
+                ball.dy = -ball.dy;
+            }
+            
+            // Ball collision with paddles
+            if (ball.x - ball.radius <= player.x + player.width &&
+                ball.y >= player.y && ball.y <= player.y + player.height) {
+                ball.dx = -ball.dx;
+                ball.x = player.x + player.width + ball.radius;
+                
+                // Add some spin based on where the ball hit the paddle
+                const hitPos = (ball.y - player.y) / player.height;
+                ball.dy = ball.speed * (hitPos - 0.5) * 2;
+            }
+            
+            if (ball.x + ball.radius >= ai.x &&
+                ball.y >= ai.y && ball.y <= ai.y + ai.height) {
+                ball.dx = -ball.dx;
+                ball.x = ai.x - ball.radius;
+                
+                // Add some spin
+                const hitPos = (ball.y - ai.y) / ai.height;
+                ball.dy = ball.speed * (hitPos - 0.5) * 2;
+            }
+            
+            // Scoring
+            if (ball.x < 0) {
+                ai.score++;
+                aiScoreEl.textContent = ai.score;
+                resetPositions();
+                
+                if (ai.score >= 10) {
+                    endGame('AI Wins!');
+                }
+            }
+            
+            if (ball.x > canvas.width) {
+                player.score++;
+                playerScoreEl.textContent = player.score;
+                resetPositions();
+                
+                if (player.score >= 10) {
+                    endGame('You Win!');
+                }
+            }
+        }
+
+        function endGame(winner) {
+            gameRunning = false;
+            document.getElementById('gameOverText').textContent = winner;
+            document.getElementById('finalScore').textContent = 
+                `Final Score: You ${player.score} - ${ai.score} AI`;
+            gameOverScreen.style.display = 'block';
+        }
+
+        function draw() {
+            // Clear canvas
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw center line
+            ctx.strokeStyle = '#00ff41';
+            ctx.setLineDash([10, 15]);
+            ctx.beginPath();
+            ctx.moveTo(canvas.width / 2, 0);
+            ctx.lineTo(canvas.width / 2, canvas.height);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            
+            // Draw paddles
+            ctx.fillStyle = '#00ff41';
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+            ctx.fillRect(ai.x, ai.y, ai.width, ai.height);
+            
+            // Draw ball
+            ctx.beginPath();
+            ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function gameLoop() {
+            if (!gameRunning) return;
+            
+            updatePlayer();
+            updateAI();
+            updateBall();
+            draw();
+            
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            const rect = canvas.getBoundingClientRect();
+            // Adjust canvas size if needed
+        });
+
+        // Initialize
+        draw();
+    </script>
+</body>
+</html>
