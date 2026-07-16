@@ -299,7 +299,6 @@ This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) 
 **TheGhostPacket**
 
 - 🌐 **Website**: [Portfolio](https://theghostpacket.com)
-- 💼 **LinkedIn**: [@nhyira-yanney](https://www.linkedin.com/in/nhyira-yanney-b19898178)
 - 🐱 **GitHub**: [@TheGhostPacket](https://github.com/TheGhostPacket)
 - 📧 **Email**: [contact@theghostpacket.com](mailto:contact@theghostpacket.com)
 
